@@ -34,3 +34,38 @@
       KbdInteractiveAuthentication no
     mode: "0644"
   notify: Reload ssh
+
+- name: Hostname-ul să nu indice spre 127.0.1.1 (cerință RabbitMQ/Kolla)
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1\s'
+    state: absent
+
+- name: VM-uri - dezactivează cloud-init după prima pornire (să nu rescrie /etc/hosts)
+  ansible.builtin.copy:
+    dest: /etc/cloud/cloud-init.disabled
+    content: "dezactivat de Ansible după provisioning\n"
+    mode: "0644"
+  when: inventory_hostname in groups['vms']
+
+- name: nftables - fișierul principal include doar /etc/nftables.d/*.nft
+  ansible.builtin.copy:
+    dest: /etc/nftables.conf
+    content: |
+      #!/usr/sbin/nft -f
+      # Gestionat de Ansible. FĂRĂ "flush ruleset": Docker și Neutron au propriile reguli.
+      include "/etc/nftables.d/*.nft"
+    mode: "0644"
+  notify: Reload nftables
+
+- name: nftables - directorul pentru regulile rolurilor
+  ansible.builtin.file:
+    path: /etc/nftables.d
+    state: directory
+    mode: "0755"
+
+- name: nftables - serviciul pornit la boot
+  ansible.builtin.systemd:
+    name: nftables
+    enabled: true
+    state: started

@@ -2,3 +2,8 @@
   hosts: all
   roles:
     - base
+
+- name: NAT pentru VM-urile fără IP public
+  hosts: nat_gateway
+  roles:
+    - nat_gateway

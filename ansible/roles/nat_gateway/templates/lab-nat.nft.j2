@@ -1,0 +1,10 @@
+# Gestionat de Ansible (rol nat_gateway)
+# Tabelul se recreează la fiecare reîncărcare, fără să atingă alte tabele.
+table ip lab_nat
+delete table ip lab_nat
+table ip lab_nat {
+  chain postrouting {
+    type nat hook postrouting priority srcnat; policy accept;
+    ip saddr {{ ipam.lab_supernet }} ip daddr != {{ ipam.lab_supernet }} oifname "{{ ansible_default_ipv4.interface }}" masquerade
+  }
+}
