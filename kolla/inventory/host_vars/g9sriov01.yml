@@ -1,0 +1,4 @@
+network_interface: eno49.3427       # 192.168.210.10
+api_interface: eno49.3427
+tunnel_interface: eno49.3428        # 192.168.211.10
+neutron_external_interface: eno50   # nefolosită (fără DVR), dar variabila trebuie să existe

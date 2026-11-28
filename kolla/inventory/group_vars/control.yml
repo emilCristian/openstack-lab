@@ -1,0 +1,4 @@
+network_interface: eth0             # 192.168.200.x (management, API)
+api_interface: eth0
+tunnel_interface: eth1              # 192.168.201.x (VXLAN)
+neutron_external_interface: ens20   # placa fără IP -> br-ex (floating IP)

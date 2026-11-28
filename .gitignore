@@ -8,3 +8,6 @@ tofu/*.tfstate.*
 tofu/*.tfvars
 *.retry
 *.keyring
+kolla/admin-openrc*.sh
+kolla/clouds.yaml
+kolla/certificates/
