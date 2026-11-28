@@ -1,0 +1,21 @@
+ceph_public_networks: "{{ [ipam.networks.g8_mgmt.cidr, ipam.networks.g9_mgmt.cidr] | join(',') }}"
+ceph_pools: [images, volumes, vms, backups]
+ceph_clients:
+  glance:
+    mon: "profile rbd"
+    osd: "profile rbd pool=images"
+    mgr: "profile rbd pool=images"
+  cinder:
+    mon: "profile rbd"
+    osd: "profile rbd pool=volumes, profile rbd pool=vms, profile rbd-read-only pool=images"
+    mgr: "profile rbd pool=volumes, profile rbd pool=vms"
+  cinder-backup:
+    mon: "profile rbd"
+    osd: "profile rbd pool=backups"
+    mgr: "profile rbd pool=backups"
+  nova:
+    mon: "profile rbd"
+    osd: "profile rbd pool=vms, profile rbd-read-only pool=images"
+    mgr: "profile rbd pool=vms"
+# unde ajung fișierele pentru Kolla (pe Ansible-host); keyring-urile NU intră în git
+kolla_ceph_dir: "{{ inventory_dir }}/../../kolla/config"

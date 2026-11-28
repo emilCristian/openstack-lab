@@ -1,0 +1,6 @@
+ceph_release: tentacle
+cephadm_user: cephadm
+cephadm_key: "~/.ssh/ceph_cephadm"          # pe Ansible-host
+ceph_public_networks:
+  - "{{ ipam.networks.g8_mgmt.cidr }}"
+  - "{{ ipam.networks.g9_mgmt.cidr }}"

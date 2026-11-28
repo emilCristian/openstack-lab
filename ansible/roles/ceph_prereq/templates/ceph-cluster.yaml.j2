@@ -1,0 +1,45 @@
+# Gestionat de Ansible (rol ceph_prereq) - aplicat cu: ceph orch apply -i /root/ceph-cluster.yaml
+{% for h in groups['ceph'] %}
+{%   if h in ipam.vms %}
+{%     set addr = ipam.vms[h].nics | selectattr('network', 'equalto', 'g8_mgmt') | map(attribute='ip') | first %}
+{%   else %}
+{%     set addr = ipam.hosts[h].interfaces.mgmt.ip %}
+{%   endif %}
+{%   set labels = [] %}
+{%   if h in groups['ceph_mon'] %}{% set labels = labels + ['mon', 'mgr'] %}{% endif %}
+{%   if h in groups['ceph_admin'] %}{% set labels = labels + ['_admin'] %}{% endif %}
+{%   if h in groups['ceph_osd'] %}{% set labels = labels + ['osd'] %}{% endif %}
+---
+service_type: host
+hostname: {{ h }}
+addr: {{ addr }}
+labels: {{ labels | to_json }}
+{% endfor %}
+---
+service_type: mon
+placement:
+  label: mon
+---
+service_type: mgr
+placement:
+  label: mgr
+---
+service_type: osd
+service_id: vm_all_disks
+placement:
+  hosts: {{ groups['ceph_osd'] | select('in', ipam.vms) | list | to_json }}
+spec:
+  data_devices:
+    all: true
+{% for h in groups['ceph_osd'] if h in ipam.hosts %}
+---
+service_type: osd
+service_id: {{ h }}_hdd_ssd_db
+placement:
+  hosts: ["{{ h }}"]
+spec:
+  data_devices:
+    paths: {{ ipam.hosts[h].disks.ceph_osd_hdd | to_json }}
+  db_devices:
+    paths: ["{{ ipam.hosts[h].disks.ceph_db_ssd }}"]
+{% endfor %}

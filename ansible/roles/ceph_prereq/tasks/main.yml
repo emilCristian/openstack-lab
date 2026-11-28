@@ -1,0 +1,51 @@
+- name: Pachete pentru cephadm
+  ansible.builtin.apt:
+    name: [podman, lvm2, python3]
+    state: present
+
+- name: Utilizatorul cephadm
+  ansible.builtin.user:
+    name: "{{ cephadm_user }}"
+    shell: /bin/bash
+    system: true
+    create_home: true
+
+- name: sudo fără parolă pentru cephadm
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/90-cephadm
+    content: "{{ cephadm_user }} ALL=(ALL) NOPASSWD:ALL\n"
+    mode: "0440"
+    validate: visudo -cf %s
+
+- name: Cheia publică cephadm autorizată
+  ansible.posix.authorized_key:
+    user: "{{ cephadm_user }}"
+    key: "{{ lookup('ansible.builtin.file', cephadm_key ~ '.pub') }}"
+
+# ---- doar pe nodul de administrare (ctrl01) ----
+- name: Nodul admin
+  when: inventory_hostname in groups['ceph_admin']
+  block:
+    - name: cephadm ({{ ceph_release }})
+      ansible.builtin.get_url:
+        url: "https://download.ceph.com/rpm-{{ ceph_release }}/el9/noarch/cephadm"
+        dest: /usr/local/sbin/cephadm
+        mode: "0755"
+
+    - name: Cheia privată cephadm pe nodul admin
+      ansible.builtin.copy:
+        src: "{{ cephadm_key }}"
+        dest: /root/.ssh/ceph_cephadm
+        mode: "0600"
+
+    - name: Cheia publică cephadm pe nodul admin
+      ansible.builtin.copy:
+        src: "{{ cephadm_key }}.pub"
+        dest: /root/.ssh/ceph_cephadm.pub
+        mode: "0644"
+
+    - name: Spec-ul clusterului (generat din ipam)
+      ansible.builtin.template:
+        src: ceph-cluster.yaml.j2
+        dest: /root/ceph-cluster.yaml
+        mode: "0644"

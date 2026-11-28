@@ -7,3 +7,4 @@ tofu/*.tfstate
 tofu/*.tfstate.*
 tofu/*.tfvars
 *.retry
+*.keyring

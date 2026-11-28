@@ -32,3 +32,13 @@
   hosts: gpu01
   roles:
     - gpu_host
+
+- name: Ceph - prerechizite (cephadm, utilizator, spec)
+  hosts: ceph
+  roles:
+    - ceph_prereq
+
+- name: Ceph - pool-uri și utilizatori pentru OpenStack
+  hosts: ceph_admin
+  roles:
+    - ceph_openstack

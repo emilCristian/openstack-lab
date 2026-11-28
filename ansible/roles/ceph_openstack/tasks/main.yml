@@ -1,0 +1,66 @@
+- name: Rețeaua publică Ceph (global, pentru MON-uri și OSD-uri)
+  ansible.builtin.command: ceph config set global public_network {{ ceph_public_networks }}
+  changed_when: false
+
+- name: Pool-urile
+  ansible.builtin.command: ceph osd pool create {{ item }}
+  loop: "{{ ceph_pools }}"
+  register: pool_create
+  changed_when: "'already exists' not in pool_create.stderr"
+
+- name: Pool-urile marcate pentru RBD
+  ansible.builtin.command: rbd pool init {{ item }}
+  loop: "{{ ceph_pools }}"
+  changed_when: false
+
+- name: Utilizatorii OpenStack (get-or-create e idempotent)
+  ansible.builtin.command: >-
+    ceph auth get-or-create client.{{ item.key }}
+    mon '{{ item.value.mon }}' osd '{{ item.value.osd }}' mgr '{{ item.value.mgr }}'
+  loop: "{{ ceph_clients | dict2items }}"
+  changed_when: false
+  no_log: true
+
+- name: ceph.conf minimal (fără tab-uri - Kolla nu le acceptă)
+  ansible.builtin.shell: ceph config generate-minimal-conf | sed 's/^\t//'
+  register: ceph_conf
+  changed_when: false
+
+- name: Keyring-urile clienților
+  ansible.builtin.command: ceph auth get client.{{ item }}
+  loop: "{{ ceph_clients.keys() | list }}"
+  register: ceph_keyrings
+  changed_when: false
+  no_log: true
+
+- name: Fișierele pentru Kolla, pe Ansible-host
+  delegate_to: localhost
+  become: false
+  block:
+    - name: Directoare
+      ansible.builtin.file:
+        path: "{{ kolla_ceph_dir }}/{{ item }}"
+        state: directory
+        mode: "0700"
+      loop: [glance, cinder/cinder-volume, cinder/cinder-backup, nova]
+
+    - name: ceph.conf pentru fiecare serviciu
+      ansible.builtin.copy:
+        content: "{{ ceph_conf.stdout }}\n"
+        dest: "{{ kolla_ceph_dir }}/{{ item }}/ceph.conf"
+        mode: "0600"
+      loop: [glance, cinder, nova]
+
+    - name: Keyring-uri (după tabelul din documentația Kolla)
+      ansible.builtin.copy:
+        content: "{{ (ceph_keyrings.results | selectattr('item', 'equalto', item.client) | first).stdout | regex_replace('(?m)^\\t', '') }}\n"
+        dest: "{{ kolla_ceph_dir }}/{{ item.path }}"
+        mode: "0600"
+      loop:
+        - { client: glance,        path: glance/ceph.client.glance.keyring }
+        - { client: cinder,        path: cinder/cinder-volume/ceph.client.cinder.keyring }
+        - { client: cinder,        path: cinder/cinder-backup/ceph.client.cinder.keyring }
+        - { client: cinder-backup, path: cinder/cinder-backup/ceph.client.cinder-backup.keyring }
+        - { client: nova,          path: nova/ceph.client.nova.keyring }
+        - { client: cinder,        path: nova/ceph.client.cinder.keyring }
+      no_log: true
