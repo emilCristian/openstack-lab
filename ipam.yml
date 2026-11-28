@@ -10,7 +10,7 @@ lab_supernet: 192.168.192.0/19        # tot ce e privat în lab; folosit în ACL
 
 dns_servers: [1.1.1.1, 8.8.8.8]
 ntp_servers: [ntp.ubuntu.com]
-domain: lab.hostingcloud.io            # TODO: confirmă domeniul intern dorit
+domain: lab.hostingcloud.io            #  confirmă domeniul intern dorit
 
 # ---------------------------------------------------------------------------
 # Rețele: o intrare = un subnet. Cine e pe ea se vede la host/vm.
@@ -51,11 +51,11 @@ networks:
 
   # --- publice (IP-uri /32 rutate pe VLAN, proxy-arp pe ToR) ---
   g8_public:
-    vlan: 1114                         # TODO: VLAN-ul public al lui G8 pe dr09 (netagged pe trunk)
+    vlan: 1114                         #  VLAN-ul public al lui G8 pe dr09 (netagged pe trunk)
     untagged: true
     tor: dr09
     cidr: 84.234.96.0/24
-    gateway: 84.234.96.254             # TODO: confirmă (ip r pe Proxmox)
+    gateway: 84.234.96.254             #  confirmă (ip r pe Proxmox)
     purpose: admin Proxmox
   g8_public_91:
     vlan: 1114                         # același VLAN fizic ca g8_public, alt bloc de IP-uri
@@ -72,7 +72,7 @@ networks:
     gateway: 193.29.187.254
     purpose: floating IP
   g9_admin:
-    vlan: 1605                         # TODO: pe ce ToR/VLAN e eno1 (1G) al g9sriov01
+    vlan: 1605                         #  pe ce ToR/VLAN e eno1 (1G) al g9sriov01
     untagged: true
     tor: dr14
     cidr: 84.234.97.0/24
@@ -138,9 +138,9 @@ floating_pools:                        # rețeaua externă Neutron de pe control
 hosts:
   g8:
     type: proxmox
-    model: ProLiant DL380p Gen8        # TODO: confirmă
+    model: ProLiant DL380p Gen8        #  confirmă
     rack_tor: dr09
-    tor_port: GigabitEthernet1/0/14                     # TODO: portul lui G8 pe dr09
+    tor_port: GigabitEthernet1/0/14                     #  portul lui G8 pe dr09
     interfaces:
       admin:  { device: vmbr0,      network: g8_public, ip: 84.234.96.23 }
       mgmt:   { device: vmbr0.3409, network: g8_mgmt,   ip: 192.168.200.2 }
@@ -170,8 +170,6 @@ hosts:
         - /dev/disk/by-id/wwn-0x5000cca257b7662c   # sdf, HGST 8 TB, S/N 7HK7VSDF
       ceph_db_ssd: /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S3Z2NB0M413322Y   # sdd, SSD 500 GB, DB/WAL
 
-
-
   gpu01:
     type: baremetal
     model: ProLiant ML350 Gen10
@@ -189,9 +187,15 @@ hosts:
       - { pci: "0000:5c:00.0", numa: 0, iommu_group: 1 }
       - { pci: "0000:86:00.0", numa: 1, iommu_group: 19 }
       - { pci: "0000:af:00.0", numa: 1, iommu_group: 17 }
-    disks:                             # TODO: by-id
-      os: /dev/disk/by-id/wwn-0x600508b1001c2274b425fdde7b14b781                          # RAID1 pe controller
-      data_mdadm: { devices: [/dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S477NB0K700735J, /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S477NB0M500957Z], level: 1, name: md0 }
+
+    disks:
+      os: /dev/disk/by-id/wwn-0x600508b1001c2274b425fdde7b14b781   # RAID1 pe controller
+      data_mdadm:
+        name: md0
+        level: 1
+        devices:
+          - /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S477NB0K700735J
+          - /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S477NB0M500957Z
 
 # ---------------------------------------------------------------------------
 # VM-uri pe Proxmox (G8) - OpenTofu face for_each pe această hartă
@@ -199,11 +203,11 @@ hosts:
 #   vlan: null = netagged pe vmbr0 (VLAN-ul public)
 # ---------------------------------------------------------------------------
 proxmox:
-  node: pve                             # TODO: numele nodului din interfața Proxmox
+  node: pve                             #  numele nodului din interfața Proxmox
   template: ubuntu-2404-cloudinit      # se creează în etapa 1c
   bridge: vmbr0
-  storage_ssd: local-lvm               # TODO: numele storage-ului de pe SSD-ul de 2 TB
-  storage_hdd: StorageHDD                     # TODO: numele storage-ului de pe HDD-ul de 2 TB
+  storage_ssd: local-lvm               #  numele storage-ului de pe SSD-ul de 2 TB
+  storage_hdd: StorageHDD                     #  numele storage-ului de pe HDD-ul de 2 TB
 
 vms:
   deploy:
