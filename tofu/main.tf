@@ -79,21 +79,26 @@ resource "proxmox_virtual_environment_vm" "vm" {
       domain  = local.ipam.domain
     }
 
+
+
+
+    # Regulă (ipam.yml): plăcile fără IP sunt ULTIMELE în lista nics.
+    # Proxmox nu păstrează ip_config gol, deci le omitem cu totul.
     dynamic "ip_config" {
-      for_each = each.value.nics
+      for_each = [for n in each.value.nics : n if n.ip != null]
       content {
-        dynamic "ipv4" {
-          for_each = ip_config.value.ip == null ? [] : [ip_config.value]
-          content {
-            address = "${ipv4.value.ip}/${split("/", local.nets[ipv4.value.network].cidr)[1]}"
-            gateway = try(ipv4.value.gateway, false) ? coalesce(
-              try(local.nets[ipv4.value.network].internet_via, null),
-              local.nets[ipv4.value.network].gateway
-            ) : null
-          }
+        ipv4 {
+          address = "${ip_config.value.ip}/${split("/", local.nets[ip_config.value.network].cidr)[1]}"
+          gateway = try(ip_config.value.gateway, false) ? coalesce(
+            try(local.nets[ip_config.value.network].internet_via, null),
+            local.nets[ip_config.value.network].gateway
+          ) : null
         }
       }
     }
+
+
+    
 
     user_account {
       username = "ubuntu"
