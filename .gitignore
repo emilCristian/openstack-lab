@@ -1,0 +1,9 @@
+*.key
+*.pem
+passwords.yml
+.vault_pass*
+tofu/.terraform/
+tofu/*.tfstate
+tofu/*.tfstate.*
+tofu/*.tfvars
+*.retry

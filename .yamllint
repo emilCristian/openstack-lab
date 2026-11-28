@@ -1,0 +1,8 @@
+extends: default
+rules:
+  line-length: {max: 140}
+  colons: {max-spaces-after: -1}
+  commas: {max-spaces-after: -1}
+  comments: {min-spaces-from-content: 1}
+  document-start: disable
+  truthy: {check-keys: false}
