@@ -13,13 +13,46 @@
   loop: "{{ ceph_pools }}"
   changed_when: false
 
-- name: Utilizatorii OpenStack (get-or-create e idempotent)
-  ansible.builtin.command: >-
-    ceph auth get-or-create client.{{ item.key }}
-    mon '{{ item.value.mon }}' osd '{{ item.value.osd }}' mgr '{{ item.value.mgr }}'
-  loop: "{{ ceph_clients | dict2items }}"
+- name: Permite si cifrul aes (clientul Ceph din Kolla nu stie aes256k)
+  ansible.builtin.shell: |
+    cephadm shell -- ceph mon dump 2>/dev/null | grep -q 'allowed_ciphers.*aes,\|allowed_ciphers aes$\|allowed_ciphers aes ' && echo OK && exit 0
+    cephadm shell -- ceph mon set auth_allowed_ciphers aes,aes256k
+  register: ciphers
+  changed_when: "'OK' not in ciphers.stdout"
+
+- name: Mute warning-uri chei aes (lab)
+  ansible.builtin.command: "cephadm shell -- ceph health mute {{ item }}"
+  loop: [AUTH_INSECURE_KEYS_ALLOWED, AUTH_INSECURE_CLIENT_KEY_TYPE]
   changed_when: false
-  no_log: true
+
+#- name: Utilizatorii OpenStack (get-or-create e idempotent)
+#  ansible.builtin.command: >-
+#    ceph auth get-or-create client.{{ item.key }}
+#    mon '{{ item.value.mon }}' osd '{{ item.value.osd }}' mgr '{{ item.value.mgr }}'
+#  loop: "{{ ceph_clients | dict2items }}"
+#  changed_when: false
+#  no_log: true
+
+- name: Creeaza userii OpenStack cu cheie aes (compatibila cu clientul din Kolla)
+  ansible.builtin.shell: |
+    set -e
+    if cephadm shell -- ceph auth get {{ item.name }} >/dev/null 2>&1; then
+      echo EXISTS; exit 0
+    fi
+    KEY=$(python3 -c 'import os,struct,time,base64;t=time.time();print(base64.b64encode(struct.pack("<HIIH",1,int(t),0,16)+os.urandom(16)).decode())')
+    printf '[%s]\n\tkey = %s\n' '{{ item.name }}' "$KEY" > /tmp/{{ item.name }}.keyring
+    cephadm shell -m /tmp/{{ item.name }}.keyring -- ceph auth import -i /mnt/{{ item.name }}.keyring
+    cephadm shell -- ceph auth caps {{ item.name }} {{ item.caps }}
+    rm -f /tmp/{{ item.name }}.keyring
+  args:
+    executable: /bin/bash
+  loop:
+    - { name: client.glance,        caps: "mon 'profile rbd' osd 'profile rbd pool=images'" }
+    - { name: client.cinder,        caps: "mon 'profile rbd' osd 'profile rbd pool=volumes, profile rbd pool=vms, profile rbd-read-only pool=images'" }
+    - { name: client.cinder-backup, caps: "mon 'profile rbd' osd 'profile rbd pool=backups'" }
+    - { name: client.nova,          caps: "mon 'profile rbd' osd 'profile rbd pool=vms, profile rbd-read-only pool=images'" }
+  register: ceph_users
+  changed_when: "'EXISTS' not in ceph_users.stdout"
 
 - name: ceph.conf minimal (fără tab-uri - Kolla nu le acceptă)
   ansible.builtin.shell: ceph config generate-minimal-conf | sed 's/^\t//'
