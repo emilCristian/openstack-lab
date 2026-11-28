@@ -22,3 +22,8 @@
   hosts: vms
   roles:
     - network_vm
+
+- name: Pregătire host SR-IOV
+  hosts: g9sriov01
+  roles:
+    - sriov_host

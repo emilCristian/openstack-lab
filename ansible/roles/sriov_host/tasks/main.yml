@@ -1,0 +1,24 @@
+- name: GRUB - parametri kernel (IOMMU, hugepages)
+  ansible.builtin.copy:
+    dest: /etc/default/grub.d/90-lab.cfg
+    content: |
+      # Gestionat de Ansible (rol sriov_host)
+      GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} {{ sriov_kernel_args }}"
+    mode: "0644"
+  notify:
+    - update-grub
+    - Reboot
+
+- name: Serviciu systemd care creează VF-urile la boot
+  ansible.builtin.template:
+    src: sriov-vfs.service.j2
+    dest: /etc/systemd/system/sriov-vfs.service
+    mode: "0644"
+  notify: Restart sriov-vfs
+
+- name: sriov-vfs pornit la boot
+  ansible.builtin.systemd:
+    name: sriov-vfs
+    enabled: true
+    daemon_reload: true
+    state: started

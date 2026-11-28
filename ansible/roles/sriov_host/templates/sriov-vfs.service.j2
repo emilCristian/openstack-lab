@@ -1,0 +1,14 @@
+# Gestionat de Ansible (rol sriov_host)
+[Unit]
+Description=Creează {{ sriov_num_vfs }} VF-uri pe {{ sriov_pf }}
+After=sys-subsystem-net-devices-{{ sriov_pf }}.device
+Before=network-pre.target docker.service
+Wants=network-pre.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'f=/sys/class/net/{{ sriov_pf }}/device/sriov_numvfs; [ "$(cat $f)" = "{{ sriov_num_vfs }}" ] || { echo 0 > $f; echo {{ sriov_num_vfs }} > $f; }'
+
+[Install]
+WantedBy=multi-user.target

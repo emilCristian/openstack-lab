@@ -1,0 +1,6 @@
+sriov_hugepages_1g: 48          # împărțite egal pe nodurile NUMA
+sriov_kernel_args: >-
+  intel_iommu=on iommu=pt
+  default_hugepagesz=1G hugepagesz=1G hugepages={{ sriov_hugepages_1g }}
+sriov_pf: "{{ ipam.hosts[inventory_hostname].interfaces.sriov.device }}"
+sriov_num_vfs: "{{ ipam.hosts[inventory_hostname].interfaces.sriov.num_vfs }}"
