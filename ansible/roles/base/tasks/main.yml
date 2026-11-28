@@ -69,3 +69,13 @@
     name: nftables
     enabled: true
     state: started
+
+- name: ARP doar pe placa ce deține IP-ul (hosturi cu mai multe plăci)
+  ansible.builtin.copy:
+    dest: /etc/sysctl.d/80-lab-arp.conf
+    content: |
+      # Gestionat de Ansible (rol base)
+      net.ipv4.conf.all.arp_ignore = 1
+      net.ipv4.conf.all.arp_announce = 2
+    mode: "0644"
+  notify: Aplică sysctl (base)

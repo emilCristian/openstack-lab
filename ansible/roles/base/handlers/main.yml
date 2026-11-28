@@ -17,3 +17,7 @@
   ansible.builtin.systemd:
     name: nftables
     state: reloaded
+
+- name: Aplică sysctl (base)
+  ansible.builtin.command: sysctl --system
+  changed_when: true
