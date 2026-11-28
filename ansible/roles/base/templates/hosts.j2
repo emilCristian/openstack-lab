@@ -1,0 +1,6 @@
+{% for name, h in ipam.hosts.items() if h.interfaces.mgmt is defined %}
+{{ h.interfaces.mgmt.ip }} {{ name }}.{{ ipam.domain }} {{ name }}
+{% endfor %}
+{% for name, vm in ipam.vms.items() %}
+{{ vm.nics | selectattr('network', 'equalto', 'g8_mgmt') | map(attribute='ip') | first }} {{ name }}.{{ ipam.domain }} {{ name }}
+{% endfor %}

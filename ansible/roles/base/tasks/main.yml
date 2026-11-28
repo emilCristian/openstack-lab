@@ -1,0 +1,36 @@
+- name: Pachete de bază
+  ansible.builtin.apt:
+    name: "{{ base_packages }}"
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Hostname = numele din inventar
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: /etc/hosts cu toate hosturile lab-ului (din ipam)
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    marker: "# {mark} LAB HOSTS (gestionat de Ansible, rol base)"
+    block: "{{ lookup('ansible.builtin.template', 'hosts.j2') }}"
+
+- name: Servere NTP pentru chrony
+  ansible.builtin.copy:
+    dest: /etc/chrony/sources.d/lab.sources
+    content: |
+      {% for s in ipam.ntp_servers %}
+      server {{ s }} iburst
+      {% endfor %}
+    mode: "0644"
+  notify: Reload chrony sources
+
+- name: SSH doar cu cheie, fără root
+  ansible.builtin.copy:
+    dest: /etc/ssh/sshd_config.d/10-lab.conf
+    content: |
+      PermitRootLogin no
+      PasswordAuthentication no
+      KbdInteractiveAuthentication no
+    mode: "0644"
+  notify: Reload ssh

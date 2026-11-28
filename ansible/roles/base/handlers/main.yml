@@ -1,0 +1,14 @@
+- name: Reload chrony sources
+  ansible.builtin.command: chronyc reload sources
+  changed_when: true
+
+- name: Reload ssh
+  listen: Reload ssh
+  ansible.builtin.command: sshd -t        # validează configurația înainte
+  changed_when: false
+
+- name: Reload ssh (serviciul)
+  listen: Reload ssh
+  ansible.builtin.systemd:
+    name: ssh
+    state: reloaded

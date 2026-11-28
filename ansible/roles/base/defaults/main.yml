@@ -1,0 +1,9 @@
+base_packages:
+  - chrony
+  - lvm2
+  - nftables
+  - jq
+  - curl
+  - vim
+  - htop
+  - tcpdump

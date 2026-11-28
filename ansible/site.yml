@@ -1,0 +1,4 @@
+- name: Baza pentru toate hosturile
+  hosts: all
+  roles:
+    - base
