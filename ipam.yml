@@ -205,6 +205,7 @@ hosts:
 proxmox:
   node: pve                             #  numele nodului din interfața Proxmox
   template: ubuntu-2404-cloudinit      # se creează în etapa 1c
+  template_id: 9000
   bridge: vmbr0
   storage_ssd: local-lvm               #  numele storage-ului de pe SSD-ul de 2 TB
   storage_hdd: StorageHDD                     #  numele storage-ului de pe HDD-ul de 2 TB
