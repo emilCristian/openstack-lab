@@ -1,1 +1,0 @@
-ansible_host: "{{ ipam.hosts[inventory_hostname].interfaces.admin.ip }}"

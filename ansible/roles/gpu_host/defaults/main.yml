@@ -1,0 +1,10 @@
+gpu_hugepages_1g: 384                         # 192 pe fiecare nod NUMA
+gpu_pci_ids: ["10de:2684", "10de:22ba"]       # RTX 4090: video + audio
+gpu_kernel_args: >-
+  intel_iommu=on iommu=pt
+  default_hugepagesz=1G hugepagesz=1G hugepages={{ gpu_hugepages_1g }}
+gpu_init_disks: false                         # true doar la prima rulare: ȘTERGE discurile de date
+gpu_md: "{{ ipam.hosts[inventory_hostname].disks.data_mdadm }}"
+gpu_vg: vg_nova
+gpu_lv: instances
+gpu_mount: /var/lib/nova

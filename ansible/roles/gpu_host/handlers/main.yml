@@ -1,0 +1,11 @@
+- name: update-initramfs
+  ansible.builtin.command: update-initramfs -u -k all
+  changed_when: true
+
+- name: update-grub
+  ansible.builtin.command: update-grub
+  changed_when: true
+
+- name: Reboot
+  ansible.builtin.reboot:
+    reboot_timeout: 1200

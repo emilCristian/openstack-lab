@@ -1,0 +1,110 @@
+# ---- kernel și VFIO ----
+- name: GRUB - parametri kernel (IOMMU, hugepages)
+  ansible.builtin.copy:
+    dest: /etc/default/grub.d/90-lab.cfg
+    content: |
+      # Gestionat de Ansible (rol gpu_host)
+      GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT} {{ gpu_kernel_args }}"
+    mode: "0644"
+  notify: [update-grub, Reboot]
+
+- name: vfio-pci preia GPU-urile, înaintea driverelor NVIDIA/audio
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/vfio.conf
+    content: |
+      # Gestionat de Ansible (rol gpu_host)
+      options vfio-pci ids={{ gpu_pci_ids | join(',') }}
+      softdep nouveau pre: vfio-pci
+      softdep nvidia pre: vfio-pci
+      softdep nvidia_drm pre: vfio-pci
+      softdep snd_hda_intel pre: vfio-pci
+    mode: "0644"
+  notify: [update-initramfs, Reboot]
+
+- name: Driverele NVIDIA nu se încarcă pe host
+  ansible.builtin.copy:
+    dest: /etc/modprobe.d/blacklist-gpu.conf
+    content: |
+      blacklist nouveau
+      blacklist nvidia
+      blacklist nvidia_drm
+      blacklist nvidia_modeset
+      options nouveau modeset=0
+    mode: "0644"
+  notify: [update-initramfs, Reboot]
+
+- name: Modulele VFIO încărcate devreme (initramfs)
+  ansible.builtin.blockinfile:
+    path: /etc/initramfs-tools/modules
+    marker: "# {mark} VFIO (Ansible, rol gpu_host)"
+    block: |
+      vfio
+      vfio_iommu_type1
+      vfio_pci
+  notify: [update-initramfs, Reboot]
+
+# ---- discuri: RAID1 + LVM pentru /var/lib/nova ----
+- name: Pachete pentru discuri
+  ansible.builtin.apt:
+    name: [mdadm, lvm2]
+    state: present
+
+- name: Există deja /dev/{{ gpu_md.name }}?
+  ansible.builtin.stat:
+    path: "/dev/{{ gpu_md.name }}"
+  register: md_dev
+
+- name: Creează RAID-ul (doar cu -e gpu_init_disks=true și dacă nu există)
+  when: gpu_init_disks | bool and not md_dev.stat.exists
+  block:
+    - name: Șterge semnăturile vechi de pe discuri
+      ansible.builtin.command: "wipefs -a {{ item }}"
+      loop: "{{ gpu_md.devices }}"
+      changed_when: true
+
+    - name: mdadm --create
+      ansible.builtin.command: >-
+        mdadm --create /dev/{{ gpu_md.name }} --level={{ gpu_md.level }}
+        --raid-devices={{ gpu_md.devices | length }} --metadata=1.2 --run
+        {{ gpu_md.devices | join(' ') }}
+      changed_when: true
+
+- name: RAID-ul trecut în mdadm.conf (pornește la boot)
+  when: md_dev.stat.exists or (gpu_init_disks | bool)
+  block:
+    - name: Citește definiția ARRAY
+      ansible.builtin.command: "mdadm --detail --brief /dev/{{ gpu_md.name }}"
+      register: md_brief
+      changed_when: false
+
+    - name: Linia ARRAY în /etc/mdadm/mdadm.conf
+      ansible.builtin.lineinfile:
+        path: /etc/mdadm/mdadm.conf
+        regexp: "^ARRAY /dev/{{ gpu_md.name }} "
+        line: "{{ md_brief.stdout }}"
+      notify: update-initramfs
+
+    - name: VG peste RAID
+      community.general.lvg:
+        vg: "{{ gpu_vg }}"
+        pvs: "/dev/{{ gpu_md.name }}"
+
+    - name: LV pentru discurile VM-urilor (tot spațiul)
+      community.general.lvol:
+        vg: "{{ gpu_vg }}"
+        lv: "{{ gpu_lv }}"
+        size: 100%FREE
+        shrink: false
+
+    - name: Sistem de fișiere XFS
+      community.general.filesystem:
+        dev: "/dev/{{ gpu_vg }}/{{ gpu_lv }}"
+        fstype: xfs
+
+    - name: Montat în {{ gpu_mount }}
+      ansible.posix.mount:
+        path: "{{ gpu_mount }}"
+        src: "/dev/{{ gpu_vg }}/{{ gpu_lv }}"
+        fstype: xfs
+        opts: defaults,noatime
+        state: mounted

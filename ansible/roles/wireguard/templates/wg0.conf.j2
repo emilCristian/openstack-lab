@@ -9,7 +9,7 @@ PostUp = wg set %i private-key /etc/wireguard/private.key
 
 [Peer]
 # {{ peer }}
-PublicKey = {{ hostvars[peer].wg_pubkey }}
+PublicKey = {{ wg_pubkeys[peer] }}
 Endpoint = {{ ipam.hosts[peer].interfaces.admin.ip }}:{{ wg_port }}
 AllowedIPs = {{ ipam.hosts[peer].interfaces.mgmt.ip }}/32
 {% endfor %}
@@ -17,7 +17,7 @@ AllowedIPs = {{ ipam.hosts[peer].interfaces.mgmt.ip }}/32
 
 [Peer]
 # {{ wg_hub }}
-PublicKey = {{ hostvars[wg_hub].wg_pubkey }}
+PublicKey = {{ wg_pubkeys[wg_hub] }}
 Endpoint = {{ wg_hub_public_ip }}:{{ wg_port }}
 AllowedIPs = {{ ipam.lab_supernet }}
 PersistentKeepalive = 25

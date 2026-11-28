@@ -8,15 +8,18 @@
   args:
     creates: /etc/wireguard/private.key
 
-- name: Citește cheia publică
+- name: Cheile publice ale tuturor membrilor (și ale celor din afara --limit)
   ansible.builtin.shell: wg pubkey < /etc/wireguard/private.key
-  register: wg_pub
+  delegate_to: "{{ item }}"
+  loop: "{{ groups['wireguard'] }}"
+  register: wg_all
+  run_once: true
   changed_when: false
   check_mode: false
 
-- name: Cheia publică disponibilă celorlalte hosturi (hostvars)
+- name: Dicționar nume -> cheie publică
   ansible.builtin.set_fact:
-    wg_pubkey: "{{ wg_pub.stdout }}"
+    wg_pubkeys: "{{ dict(wg_all.results | map(attribute='item') | zip(wg_all.results | map(attribute='stdout'))) }}"
 
 - name: /etc/wireguard/wg0.conf
   ansible.builtin.template:

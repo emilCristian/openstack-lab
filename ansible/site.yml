@@ -27,3 +27,8 @@
   hosts: g9sriov01
   roles:
     - sriov_host
+
+- name: Pregătire host GPU
+  hosts: gpu01
+  roles:
+    - gpu_host

@@ -1,4 +1,0 @@
-ansible_host: >-
-  {{ ipam.vms[inventory_hostname].nics
-     | selectattr('network', 'equalto', 'g8_mgmt')
-     | map(attribute='ip') | first }}
