@@ -1,0 +1,3 @@
+ipam: "{{ lookup('ansible.builtin.file', inventory_dir ~ '/../../ipam.yml') | from_yaml }}"
+ansible_user: ubuntu
+ansible_become: true
