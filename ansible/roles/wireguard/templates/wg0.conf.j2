@@ -5,9 +5,6 @@ ListenPort = {{ wg_port }}
 MTU = 1420
 PostUp = wg set %i private-key /etc/wireguard/private.key
 {% if inventory_hostname == wg_hub %}
-# hub: restul lab-ului se atinge prin SVI-ul de pe dr09
-PostUp = ip route replace {{ ipam.lab_supernet }} via {{ ipam.networks.g8_mgmt.gateway }}
-PostDown = ip route del {{ ipam.lab_supernet }} via {{ ipam.networks.g8_mgmt.gateway }}
 {% for peer in ipam.vms[wg_hub].wireguard.peers %}
 
 [Peer]

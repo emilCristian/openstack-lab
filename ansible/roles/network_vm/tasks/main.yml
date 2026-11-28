@@ -1,0 +1,6 @@
+- name: Netplan - rute de lab pe placa din VLAN-ul de management
+  ansible.builtin.template:
+    src: 60-lab-routes.yaml.j2
+    dest: /etc/netplan/60-lab-routes.yaml
+    mode: "0600"
+  notify: Aplică netplan (vm)

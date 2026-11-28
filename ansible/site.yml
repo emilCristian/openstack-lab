@@ -17,3 +17,8 @@
   hosts: wireguard
   roles:
     - wireguard
+
+- name: Rute de lab pe VM-uri
+  hosts: vms
+  roles:
+    - network_vm

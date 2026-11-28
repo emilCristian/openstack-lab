@@ -1,0 +1,15 @@
+# Gestionat de Ansible (rol network_vm) - generat din ipam.yml
+{% set nics = ipam.vms[inventory_hostname].nics %}
+{% set idx = (nics | map(attribute='network') | list).index('g8_mgmt') %}
+{% set wg_gw_ip = ipam.networks.g8_mgmt.internet_via %}
+network:
+  version: 2
+  ethernets:
+    eth{{ idx }}:
+      routes:
+        - to: {{ ipam.lab_supernet }}
+          via: {{ ipam.networks.g8_mgmt.gateway }}
+{% if ipam.vms[inventory_hostname].wireguard is not defined %}
+        - to: {{ ipam.networks.wireguard.cidr }}
+          via: {{ wg_gw_ip }}
+{% endif %}

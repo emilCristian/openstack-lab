@@ -1,0 +1,9 @@
+- name: Aplică netplan (vm)
+  listen: Aplică netplan (vm)
+  ansible.builtin.command: netplan generate
+  changed_when: false
+
+- name: Aplică netplan (vm) - apply
+  listen: Aplică netplan (vm)
+  ansible.builtin.command: netplan apply
+  changed_when: true
