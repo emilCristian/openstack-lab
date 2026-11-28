@@ -7,3 +7,8 @@
   hosts: nat_gateway
   roles:
     - nat_gateway
+
+- name: Rețelele de lab pe serverele fizice (VLAN-uri, rute)
+  hosts: g9sriov01
+  roles:
+    - network_lab

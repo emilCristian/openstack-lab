@@ -1,0 +1,6 @@
+- name: Netplan pentru interfețele de lab (fără placa de admin)
+  ansible.builtin.template:
+    src: 60-lab.yaml.j2
+    dest: /etc/netplan/60-lab.yaml
+    mode: "0600"
+  notify: Aplică netplan

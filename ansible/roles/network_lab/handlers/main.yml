@@ -1,0 +1,9 @@
+- name: Aplică netplan
+  listen: Aplică netplan
+  ansible.builtin.command: netplan generate     # validează; dacă e greșit, se oprește aici
+  changed_when: false
+
+- name: Aplică netplan (apply)
+  listen: Aplică netplan
+  ansible.builtin.command: netplan apply
+  changed_when: true

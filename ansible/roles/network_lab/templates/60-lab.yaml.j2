@@ -1,0 +1,34 @@
+# Gestionat de Ansible (rol network_lab) - generat din ipam.yml
+{% set h = ipam.hosts[inventory_hostname] %}
+{% set lab = h.interfaces | dict2items
+     | rejectattr('key', 'equalto', 'admin')
+     | rejectattr('value.device', 'equalto', 'wg0') | list %}
+{% set parents = lab | map(attribute='value.device') | map('regex_replace', '\\..*$', '') | unique | list %}
+network:
+  version: 2
+  ethernets:
+{% for p in parents %}
+    {{ p }}:
+      dhcp4: false
+{%   set direct = lab | selectattr('value.device', 'equalto', p) | selectattr('value.ip', 'defined') | list %}
+{%   if direct %}
+      addresses:
+{%     for i in direct %}
+        - {{ i.value.ip }}/{{ ipam.networks[i.value.network].cidr.split('/')[1] }}
+{%     endfor %}
+{%   endif %}
+{% endfor %}
+  vlans:
+{% for i in lab if '.' in i.value.device %}
+{%   set net = ipam.networks[i.value.network] %}
+    {{ i.value.device }}:
+      id: {{ net.vlan }}
+      link: {{ i.value.device.split('.')[0] }}
+      addresses:
+        - {{ i.value.ip }}/{{ net.cidr.split('/')[1] }}
+{%   if i.key == 'mgmt' %}
+      routes:
+        - to: {{ ipam.lab_supernet }}
+          via: {{ net.gateway }}
+{%   endif %}
+{% endfor %}
