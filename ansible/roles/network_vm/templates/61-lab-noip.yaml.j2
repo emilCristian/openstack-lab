@@ -1,0 +1,12 @@
+# {{ ansible_managed }}
+network:
+  version: 2
+  ethernets:
+{% for nic in ipam.vms[inventory_hostname].nics if nic.ip is none and nic.ifname is defined %}
+    {{ nic.ifname }}:
+      dhcp4: false
+      dhcp6: false
+      accept-ra: false
+      link-local: []
+      optional: true
+{% endfor %}

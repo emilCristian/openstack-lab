@@ -4,3 +4,11 @@
     dest: /etc/netplan/60-lab-routes.yaml
     mode: "0600"
   notify: Aplică netplan (vm)
+
+- name: NIC-uri fara IP (ex. br-ex) - doar link up
+  ansible.builtin.template:
+    src: 61-lab-noip.yaml.j2
+    dest: /etc/netplan/61-lab-noip.yaml
+    mode: "0600"
+  when: ipam.vms[inventory_hostname].nics | selectattr('ip', 'none') | selectattr('ifname', 'defined') | list | length > 0
+  notify: netplan apply
