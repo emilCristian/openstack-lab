@@ -1,0 +1,32 @@
+- name: wireguard-tools
+  ansible.builtin.apt:
+    name: wireguard-tools
+    state: present
+
+- name: Cheia privată (generată o singură dată, rămâne pe host)
+  ansible.builtin.shell: umask 077 && wg genkey > /etc/wireguard/private.key
+  args:
+    creates: /etc/wireguard/private.key
+
+- name: Citește cheia publică
+  ansible.builtin.shell: wg pubkey < /etc/wireguard/private.key
+  register: wg_pub
+  changed_when: false
+  check_mode: false
+
+- name: Cheia publică disponibilă celorlalte hosturi (hostvars)
+  ansible.builtin.set_fact:
+    wg_pubkey: "{{ wg_pub.stdout }}"
+
+- name: /etc/wireguard/wg0.conf
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: /etc/wireguard/wg0.conf
+    mode: "0600"
+  notify: Restart wg0
+
+- name: wg0 pornit la boot
+  ansible.builtin.systemd:
+    name: wg-quick@wg0
+    enabled: true
+    state: started

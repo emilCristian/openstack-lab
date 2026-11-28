@@ -1,0 +1,12 @@
+# hub-ul = VM-ul din ipam.vms care are secțiunea "wireguard"
+wg_hub: "{{ (ipam.vms | dict2items | selectattr('value.wireguard', 'defined') | first).key }}"
+wg_port: "{{ ipam.vms[wg_hub].wireguard.listen_port }}"
+# IP-ul wg0 al hostului curent
+wg_ip: >-
+  {{ ipam.vms[inventory_hostname].wireguard.ip
+     if inventory_hostname in ipam.vms
+     else ipam.hosts[inventory_hostname].interfaces.mgmt.ip }}
+# IP-ul public al hub-ului (placa de pe rețeaua publică)
+wg_hub_public_ip: >-
+  {{ ipam.vms[wg_hub].nics | selectattr('network', 'equalto', 'g8_public_91')
+     | map(attribute='ip') | first }}

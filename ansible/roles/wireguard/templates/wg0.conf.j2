@@ -1,0 +1,27 @@
+# Gestionat de Ansible (rol wireguard) - fără cheia privată în fișier
+[Interface]
+Address = {{ wg_ip }}/{{ ipam.networks.wireguard.cidr.split('/')[1] }}
+ListenPort = {{ wg_port }}
+MTU = 1420
+PostUp = wg set %i private-key /etc/wireguard/private.key
+{% if inventory_hostname == wg_hub %}
+# hub: restul lab-ului se atinge prin SVI-ul de pe dr09
+PostUp = ip route replace {{ ipam.lab_supernet }} via {{ ipam.networks.g8_mgmt.gateway }}
+PostDown = ip route del {{ ipam.lab_supernet }} via {{ ipam.networks.g8_mgmt.gateway }}
+{% for peer in ipam.vms[wg_hub].wireguard.peers %}
+
+[Peer]
+# {{ peer }}
+PublicKey = {{ hostvars[peer].wg_pubkey }}
+Endpoint = {{ ipam.hosts[peer].interfaces.admin.ip }}:{{ wg_port }}
+AllowedIPs = {{ ipam.hosts[peer].interfaces.mgmt.ip }}/32
+{% endfor %}
+{% else %}
+
+[Peer]
+# {{ wg_hub }}
+PublicKey = {{ hostvars[wg_hub].wg_pubkey }}
+Endpoint = {{ wg_hub_public_ip }}:{{ wg_port }}
+AllowedIPs = {{ ipam.lab_supernet }}
+PersistentKeepalive = 25
+{% endif %}

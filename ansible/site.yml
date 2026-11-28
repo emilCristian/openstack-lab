@@ -12,3 +12,8 @@
   hosts: g9sriov01
   roles:
     - network_lab
+
+- name: Tunel WireGuard (gpu01 <-> wg-gw)
+  hosts: wireguard
+  roles:
+    - wireguard
