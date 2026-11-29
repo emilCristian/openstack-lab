@@ -2,3 +2,5 @@ network_interface: eth0             # 192.168.200.x (management, API)
 api_interface: eth0
 tunnel_interface: eth1              # 192.168.201.x (VXLAN)
 neutron_external_interface: ens20   # placa fără IP -> br-ex (floating IP)
+enable_neutron_sriov: "yes"
+nova_pci_passthrough_whitelist: []    # SR-IOV doar pentru neutron-server; fara PCI in nova pe controllere

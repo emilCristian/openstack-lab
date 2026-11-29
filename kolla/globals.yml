@@ -29,3 +29,4 @@ enable_horizon: "yes"
 # Coordonare (lock-uri distribuite) pentru cinder-volume active-active pe Ceph
 enable_valkey: "yes"
 cinder_cluster_name: "ceph-lab"       # grupul logic al celor 3 cinder-volume (nu se mai schimbă după deploy)
+
