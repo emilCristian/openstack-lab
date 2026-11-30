@@ -6,7 +6,7 @@ table inet lab_fw {
     set admin_v4 {
         type ipv4_addr
         flags interval
-        elements = { {{ ipam.firewall.admin_sources | join(', ') }} }
+        elements = { {{ (ipam.firewall.admin_sources + ipam.firewall.api_clients | default([])) | join(', ') }} }
     }
 
     chain input {

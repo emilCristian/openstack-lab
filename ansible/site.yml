@@ -45,5 +45,6 @@
 
 - name: Firewall pe VIP-ul extern
   hosts: control
+  tags: firewall
   roles:
     - firewall

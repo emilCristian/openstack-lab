@@ -7,12 +7,6 @@
 #      direct cu for_each, Ansible le citește cu ipam.hosts[inventory_hostname].
 ---
 
-firewall:
-  public_tcp: [80, 443]
-  admin_sources:
-    - 91.235.116.104/32      # Ansible-host
-    - 193.29.187.14/32             # IP-ul tau public (acasa/birou) - vezi: curl -s ifconfig.me
-
 
 lab_supernet: 192.168.192.0/19        # tot ce e privat în lab; folosit în ACL-uri, rb-uri, rute
 
@@ -314,3 +308,20 @@ k8s:
     k8s-cp01: { role: control, ip: 10.30.0.11, flavor: k8s.medium, fip: true }
     k8s-w01:  { role: worker,  ip: 10.30.0.21, flavor: k8s.medium }
     k8s-w02:  { role: worker,  ip: 10.30.0.22, flavor: k8s.medium }
+
+firewall:
+  public_tcp: [80, 443]
+  admin_sources:
+    - 91.235.116.104/32
+    - 193.29.187.14/32
+  api_clients:                 # clienti OpenStack API care nu sunt oameni (clustere tenant)
+    - 193.29.187.103/32        # SNAT k8s-router
+    - 193.29.187.104/32        # FIP k8s-cp01
+
+
+
+
+
+
+
+
