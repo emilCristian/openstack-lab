@@ -42,3 +42,8 @@
   hosts: ceph_admin
   roles:
     - ceph_openstack
+
+- name: Firewall pe VIP-ul extern
+  hosts: control
+  roles:
+    - firewall

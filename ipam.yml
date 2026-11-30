@@ -6,6 +6,14 @@
 #   3. Hărți (map) cu nume ca chei peste tot unde se poate -> OpenTofu le folosește
 #      direct cu for_each, Ansible le citește cu ipam.hosts[inventory_hostname].
 ---
+
+firewall:
+  public_tcp: [80, 443]
+  admin_sources:
+    - 91.235.116.104/32      # Ansible-host
+    - 193.29.187.14/32             # IP-ul tau public (acasa/birou) - vezi: curl -s ifconfig.me
+
+
 lab_supernet: 192.168.192.0/19        # tot ce e privat în lab; folosit în ACL-uri, rb-uri, rute
 
 dns_servers: [1.1.1.1, 8.8.8.8]

@@ -1,0 +1,7 @@
+- name: Firewall pe interfata publica (VIP extern)
+  ansible.builtin.template:
+    src: lab-fw.nft.j2
+    dest: /etc/nftables.d/lab-fw.nft
+    mode: "0644"
+    validate: nft -c -f %s
+  notify: Reincarca lab_fw
