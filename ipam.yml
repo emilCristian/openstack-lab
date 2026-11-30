@@ -85,13 +85,13 @@ networks:
     cidr: 188.214.30.0/24
     gateway: 188.214.30.254
     purpose: IP host pe 10G + test SR-IOV cu IP public
-  gpu_public:
-    vlan: 2111                         # access pe dr19 Ethernet1/11, prin switch-ul Elrond
-    untagged: true
-    tor: dr19
-    cidr: 84.234.98.0/24
-    gateway: 84.234.98.254
-    purpose: admin gpu01 + capat WireGuard
+#  gpu_public:
+#    vlan: 2111                         # access pe dr19 Ethernet1/11, prin switch-ul Elrond
+#    untagged: true
+#    tor: dr19
+#    cidr: 84.234.98.0/24
+#    gateway: 84.234.98.254
+#    purpose: admin gpu01 + capat WireGuard
 
 # VLAN-uri fără subnet (doar L2, gestionate de Neutron)
 provider_vlans:
@@ -170,32 +170,32 @@ hosts:
         - /dev/disk/by-id/wwn-0x5000cca257b7662c   # sdf, HGST 8 TB, S/N 7HK7VSDF
       ceph_db_ssd: /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S3Z2NB0M413322Y   # sdd, SSD 500 GB, DB/WAL
 
-  gpu01:
-    type: baremetal
-    model: ProLiant ML350 Gen10
-    rack_tor: dr19
-    tor_port: Ethernet1/11             # prin switch-ul intermediar (Elrond)
-    roles: [compute, gpu]
-    interfaces:
-      admin: { device: eno1np0, network: gpu_public, ip: 84.234.98.129 }
-      mgmt:  { device: wg0,     network: wireguard,  ip: 192.168.214.10 }
-    numa:
-      node0_cpus: 0-17,36-53
-      node1_cpus: 18-35,54-71
-    gpus:                              # RTX 4090, 10de:2684 (+ audio 10de:22ba)
-      - { pci: "0000:12:00.0", numa: 0, iommu_group: 13 }
-      - { pci: "0000:5c:00.0", numa: 0, iommu_group: 1 }
-      - { pci: "0000:86:00.0", numa: 1, iommu_group: 19 }
-      - { pci: "0000:af:00.0", numa: 1, iommu_group: 17 }
+#  gpu01:
+#    type: baremetal
+#    model: ProLiant ML350 Gen10
+#    rack_tor: dr19
+#    tor_port: Ethernet1/11             # prin switch-ul intermediar (Elrond)
+#    roles: [compute, gpu]
+#    interfaces:
+#      admin: { device: eno1np0, network: gpu_public, ip: 84.234.98.129 }
+#      mgmt:  { device: wg0,     network: wireguard,  ip: 192.168.214.10 }
+#    numa:
+#      node0_cpus: 0-17,36-53
+#      node1_cpus: 18-35,54-71
+#    gpus:                              # RTX 4090, 10de:2684 (+ audio 10de:22ba)
+#      - { pci: "0000:12:00.0", numa: 0, iommu_group: 13 }
+#      - { pci: "0000:5c:00.0", numa: 0, iommu_group: 1 }
+#      - { pci: "0000:86:00.0", numa: 1, iommu_group: 19 }
+#      - { pci: "0000:af:00.0", numa: 1, iommu_group: 17 }
 
-    disks:
-      os: /dev/disk/by-id/wwn-0x600508b1001c2274b425fdde7b14b781   # RAID1 pe controller
-      data_mdadm:
-        name: md0
-        level: 1
-        devices:
-          - /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S477NB0K700735J
-          - /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S477NB0M500957Z
+#    disks:
+#      os: /dev/disk/by-id/wwn-0x600508b1001c2274b425fdde7b14b781   # RAID1 pe controller
+#      data_mdadm:
+#        name: md0
+#        level: 1
+#        devices:
+#          - /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S477NB0K700735J
+#          - /dev/disk/by-id/scsi-SATA_Samsung_SSD_860_S477NB0M500957Z
 
 # ---------------------------------------------------------------------------
 # VM-uri pe Proxmox (G8) - OpenTofu face for_each pe această hartă
@@ -228,7 +228,7 @@ vms:
       - { network: g8_public_91, ip: 91.235.116.50, gateway: true }
       - { network: g8_mgmt,      ip: 192.168.200.9 }
     roles: [wireguard, nat_gateway]    # NAT (masquerade) pentru VM-urile fără IP public
-    wireguard: { ip: 192.168.214.1, listen_port: 51820, peers: [gpu01] }
+    wireguard: { ip: 192.168.214.1, listen_port: 51820, peers: [] }
 
   ctrl01:
     managed_by_tofu: true

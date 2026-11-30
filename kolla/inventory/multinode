@@ -10,7 +10,7 @@ ctrl03
 
 [compute]
 g9sriov01
-gpu01
+#gpu01
 
 [monitoring]
 ctrl01

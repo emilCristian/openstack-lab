@@ -1,4 +1,0 @@
-network_interface: wg0              # 192.168.214.10, prin tunel
-api_interface: wg0
-tunnel_interface: wg0
-neutron_external_interface: eno2np1 # nefolosită
