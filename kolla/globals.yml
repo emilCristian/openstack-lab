@@ -46,3 +46,9 @@ kolla_enable_tls_external: "yes"
 
 enable_letsencrypt: "yes"
 letsencrypt_email: "admin@hostingcloud.io"
+
+
+
+enable_octavia: "yes"
+octavia_network_type: "tenant"
+octavia_auto_configure: "yes"
