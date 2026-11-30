@@ -11,3 +11,8 @@ tofu/*.tfvars
 kolla/admin-openrc*.sh
 kolla/clouds.yaml
 kolla/certificates/
+k8s/app-cred.env
+k8s/app-cred.env
+tofu-k8s/.terraform/
+tofu-k8s/*.tfstate*
+k8s/kubeconfig

@@ -1,0 +1,67 @@
+- name: Config kubeadm
+  ansible.builtin.template:
+    src: kubeadm.yaml.j2
+    dest: /etc/kubernetes/kubeadm.yaml
+    mode: "0600"
+
+- name: kubeadm init
+  ansible.builtin.command: kubeadm init --config /etc/kubernetes/kubeadm.yaml
+  args:
+    creates: /etc/kubernetes/admin.conf
+
+- name: Director .kube pentru ubuntu
+  ansible.builtin.file:
+    path: /home/ubuntu/.kube
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: "0700"
+
+- name: kubeconfig pentru ubuntu
+  ansible.builtin.copy:
+    src: /etc/kubernetes/admin.conf
+    dest: /home/ubuntu/.kube/config
+    remote_src: true
+    owner: ubuntu
+    group: ubuntu
+    mode: "0600"
+
+#- name: CNI Flannel (VXLAN, MTU calculat automat din interfata)
+#  ansible.builtin.command: kubectl apply -f https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
+#  become: false
+#  register: flannel
+#  changed_when: "'created' in flannel.stdout or 'configured' in flannel.stdout"
+
+
+
+- name: CNI Flannel (VXLAN, MTU calculat automat din interfata)
+  ansible.builtin.command: kubectl apply -f https://github.com/flannel-io/flannel/releases/latest/download/kube-flannel.yml
+  environment:
+    KUBECONFIG: /etc/kubernetes/admin.conf
+  register: flannel
+  changed_when: "'created' in flannel.stdout or 'configured' in flannel.stdout"
+
+
+
+- name: kubeconfig adus pe Ansible-host (k8s/kubeconfig, gitignored)
+  ansible.builtin.fetch:
+    src: /etc/kubernetes/admin.conf
+    dest: "{{ inventory_dir }}/../../k8s/kubeconfig"
+    flat: true
+
+- name: kubeconfig local - API prin floating IP
+  ansible.builtin.replace:
+    path: "{{ inventory_dir }}/../../k8s/kubeconfig"
+    regexp: 'server: https://.*:6443'
+    replace: "server: https://{{ k8s_api_fip }}:6443"
+  delegate_to: localhost
+  become: false
+
+- name: Comanda de join pentru workeri
+  ansible.builtin.command: kubeadm token create --print-join-command
+  register: join_cmd
+  changed_when: false
+
+- name: Join disponibil pentru celelalte play-uri
+  ansible.builtin.set_fact:
+    k8s_join_cmd: "{{ join_cmd.stdout }}"

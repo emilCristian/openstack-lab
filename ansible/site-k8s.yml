@@ -1,0 +1,11 @@
+- name: Pregatire noduri Kubernetes
+  hosts: k8s
+  roles: [k8s_node]
+
+- name: Control-plane
+  hosts: k8s_control
+  roles: [k8s_control]
+
+- name: Workeri
+  hosts: k8s_workers
+  roles: [k8s_worker]
