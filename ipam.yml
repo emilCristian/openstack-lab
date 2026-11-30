@@ -240,6 +240,11 @@ vms:
       - { network: g8_mgmt,     ip: 192.168.200.11, gateway: true }
       - { network: g8_tunnel,   ip: 192.168.201.11 }
       - { network: g8_public_91, ip: null }      # br-ex Neutron, fără IP pe host
+      - { network: g8_public_91, ip: null, ifname: ens21, pbr_from: 91.235.116.49 }   # VIP extern API
+
+
+
+
   ctrl02:
     managed_by_tofu: true
     vcpu: 6
@@ -250,6 +255,10 @@ vms:
       - { network: g8_mgmt,     ip: 192.168.200.12, gateway: true }
       - { network: g8_tunnel,   ip: 192.168.201.12 }
       - { network: g8_public_91, ip: null }
+      - { network: g8_public_91, ip: null, ifname: ens21, pbr_from: 91.235.116.49 }   # VIP extern API
+
+
+
   ctrl03:
     managed_by_tofu: true
     vcpu: 6
@@ -260,6 +269,8 @@ vms:
       - { network: g8_mgmt,     ip: 192.168.200.13, gateway: true }
       - { network: g8_tunnel,   ip: 192.168.201.13 }
       - { network: g8_public_91, ip: null }
+      - { network: g8_public_91, ip: null, ifname: ens21, pbr_from: 91.235.116.49 }   # VIP extern API
+
 
   storage01:
     managed_by_tofu: true
