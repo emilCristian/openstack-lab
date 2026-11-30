@@ -11,4 +11,4 @@
     dest: /etc/netplan/61-lab-noip.yaml
     mode: "0600"
   when: ipam.vms[inventory_hostname].nics | selectattr('ip', 'none') | selectattr('ifname', 'defined') | list | length > 0
-  notify: netplan apply
+  notify: Aplică netplan (vm)

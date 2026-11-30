@@ -3,10 +3,25 @@ network:
   version: 2
   ethernets:
 {% for nic in ipam.vms[inventory_hostname].nics if nic.ip is none and nic.ifname is defined %}
+{% set net = ipam.networks[nic.network] %}
     {{ nic.ifname }}:
       dhcp4: false
       dhcp6: false
       accept-ra: false
       link-local: []
       optional: true
+{% if nic.pbr_from is defined %}
+      routes:
+        - to: {{ net.cidr }}
+          scope: link
+          table: 100
+        - to: default
+          via: {{ net.gateway }}
+          on-link: true
+          table: 100
+      routing-policy:
+        - from: {{ nic.pbr_from }}/32
+          table: 100
+          priority: 100
+{% endif %}
 {% endfor %}
