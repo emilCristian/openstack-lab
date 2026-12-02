@@ -1,4 +1,5 @@
 base_packages:
+  - isc-dhcp-client      # /sbin/dhclient, cerut de octavia-interface.service (Kolla, o-hm0)
   - chrony
   - lvm2
   - nftables

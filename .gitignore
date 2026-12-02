@@ -17,3 +17,4 @@ tofu-k8s/.terraform/
 tofu-k8s/*.tfstate*
 k8s/kubeconfig
 k8s/*-values.yaml
+kolla/config/octavia/
