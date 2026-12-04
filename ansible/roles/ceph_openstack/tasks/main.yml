@@ -8,6 +8,73 @@
   register: pool_create
   changed_when: "'already exists' not in pool_create.stderr"
 
+
+
+
+
+
+
+
+
+- name: CRUSH - bucket chassis pentru fiecare server fizic
+  ansible.builtin.shell: |
+    set -e
+    cephadm shell -- ceph osd crush add-bucket {{ item.key }} chassis 2>/dev/null || true
+    cephadm shell -- ceph osd crush move {{ item.key }} root=default
+    {% for h in item.value %}
+    cephadm shell -- ceph osd crush move {{ h }} chassis={{ item.key }}
+    {% endfor %}
+  loop: "{{ ipam.ceph.chassis | dict2items }}"
+  register: crush_chassis
+  changed_when: "'moved' in crush_chassis.stderr or 'added' in crush_chassis.stderr"
+
+- name: CRUSH - regula hibrida (1 copie pe chassis primar, restul pe secundar)
+  ansible.builtin.shell: |
+    set -e
+    R={{ ipam.ceph.rule.name }}
+    if cephadm shell -- ceph osd crush rule ls 2>/dev/null | grep -qx "$R"; then echo EXISTS; exit 0; fi
+    cephadm shell -- sh -c '
+      cd /tmp && ceph osd getcrushmap -o cm.bin && crushtool -d cm.bin -o cm.txt
+      ID=$(( $(ceph osd crush rule dump -f json | python3 -c "import json,sys;print(max(r[\"rule_id\"] for r in json.load(sys.stdin)))") + 1 ))
+      cat >> cm.txt <<EOF
+
+    rule {{ ipam.ceph.rule.name }} {
+    	id $ID
+    	type replicated
+    	step take {{ ipam.ceph.rule.primary_chassis }}
+    	step chooseleaf firstn 1 type host
+    	step emit
+    	step take {{ ipam.ceph.rule.secondary_chassis }}
+    	step chooseleaf firstn -1 type osd
+    	step emit
+    }
+    EOF
+      crushtool -c cm.txt -o cm.new
+      crushtool -i cm.new --test --rule $ID --num-rep 3 --min-x 0 --max-x 1023 --show-bad-mappings | grep -q . && { echo "TEST ESUAT"; exit 1; }
+      ceph osd setcrushmap -i cm.new'
+  register: crush_rule
+  changed_when: "'EXISTS' not in crush_rule.stdout"
+
+- name: Pool-urile pe regula hibrida
+  ansible.builtin.shell: |
+    cur=$(cephadm shell -- ceph osd pool get {{ item }} crush_rule 2>/dev/null | awk '{print $2}')
+    [ "$cur" = "{{ ipam.ceph.rule.name }}" ] && echo OK && exit 0
+    cephadm shell -- ceph osd pool set {{ item }} crush_rule {{ ipam.ceph.rule.name }}
+  loop: "{{ ipam.ceph.pools }}"
+  register: pool_rule
+  changed_when: "'OK' not in pool_rule.stdout"
+
+
+
+
+
+
+
+
+
+
+
+
 - name: Pool-urile marcate pentru RBD
   ansible.builtin.command: rbd pool init {{ item }}
   loop: "{{ ceph_pools }}"
