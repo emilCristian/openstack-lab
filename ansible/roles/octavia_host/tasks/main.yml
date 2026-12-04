@@ -1,0 +1,13 @@
+- name: octavia-interface - asteapta portul o-hm0 din OVS (container) la boot
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/octavia-interface.service.d/10-wait-ovs.conf
+    mode: "0644"
+    content: |
+      # Gestionat de Ansible. Kolla creeaza o-hm0 in OVS (container Docker);
+      # la boot serviciul pornea inaintea OVS si ramanea failed.
+      [Unit]
+      StartLimitIntervalSec=0
+      [Service]
+      RestartSec=10
+      ExecStartPre=/bin/sh -c "for i in $(seq 1 60); do ip link show o-hm0 >/dev/null 2>&1 && exit 0; sleep 5; done; exit 1"
+  notify: Reload systemd (octavia)

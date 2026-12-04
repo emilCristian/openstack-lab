@@ -48,3 +48,8 @@
   tags: firewall
   roles:
     - firewall
+
+- name: Octavia - ajustari pe host (o-hm0 la boot)
+  hosts: control
+  tags: octavia
+  roles: [octavia_host]
